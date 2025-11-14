@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF--8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกกิจกรรมวิเทศสัมพันธ์</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ใช้ฟอนต์ Inter และ Kanit */
+        body {
+            font-family: 'Inter', 'Kanit', sans-serif;
+        }
+        /* คลาสสำหรับซ่อน/แสดง */
+        .hidden-page {
+            display: none;
+        }
+        
+        /* สไตล์สำหรับ Modal */
+        .modal-backdrop {
+            display: none; /* ซ่อนไว้ก่อน */
+            position: fixed;
+            z-index: 50;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            /* Animate fade in */
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        .modal-content {
+            position: fixed;
+            z-index: 60;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            opacity: 0;
+            transition: all 0.3s ease-in-out;
+            max-width: 90%;
+            width: 400px;
+        }
+
+        /* เมื่อ modal ทำงาน */
+        .modal-backdrop.flex {
+            display: flex; /* ใช้ flex เพื่อจัดกลาง */
+            opacity: 1;
+        }
+        .modal-backdrop.flex .modal-content {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-6 md:p-10">
+
+        <!-- ==========================
+            หน้าตารางแสดงผล (List View)
+            ========================== -->
+        <div id="listView">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold text-black">ตารางบันทึกวิเทศสัมพันธ์</h1>
+
+                <!-- Wrap buttons in a flex container for proper alignment -->
+                <div class="flex items-center gap-4">
+                    
+                    <!-- NEW: Back to Home Button -->
+                    <a href="index.html" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300">
+                        กลับหน้าหลัก
+                    </a>
+                    
+                    <button id="showFormButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300">
+                        เพิ่มรายการ
+                    </button>
+                </div>
+            </div>
+            
+            <!-- NEW: Search Input -->
+            <div class="mb-4">
+                <!-- <label for="searchInput" class="block text-sm font-medium text-gray-700 mb-1">ค้นหา (ชื่อสถาบัน, ประเทศ, วันที่ลงนาม หรือ วันที่หมดอายุ):</label> -->
+                <input type="text" id="searchInput" name="searchInput" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="ค้นหาตามชื่อสถาบัน ชื่อประเทศ วันที่ลงนาม หรือวันที่หมดอายุ...">
+            </div>
+            <!-- End Search Input -->
+
+            <!-- ส่วนของตาราง -->
+            <div class="bg-white shadow-xl rounded-lg overflow-hidden">
+                <div class="overflow-x-auto">
+                    <!-- เพิ่ม class border และ border-gray-300 ที่นี่ -->
+                    <table class="w-full table-auto border-collapse border border-gray-300">
+                        <thead class="bg-orange-300 text-black">
+                            <tr>
+                                <!-- เพิ่ม class border และ border-gray-300 ที่นี่ -->
+                                <th class="py-3 px-4 text-left border border-gray-300">ชื่อสถาบัน</th>
+                                <th class="py-3 px-4 text-left border border-gray-300">ชื่อประเทศ</th>
+                                <th class="py-3 px-4 text-left border border-gray-300">วันที่ลงนาม</th>
+                                <th class="py-3 px-4 text-left border border-gray-300">วันที่หมดอายุ</th>
+                                <th class="py-3 px-4 text-left border border-gray-300">ไฟล์เอกสาร (URL)</th>
+                                <th class="py-3 px-4 text-center border border-gray-300">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <!-- ลบ class divide-y ออกจาก tbody -->
+                        <tbody id="activityTableBody">
+                            <!-- ข้อมูลจะถูกโหลดจาก Firebase มาใส่ที่นี่ -->
+                            <tr>
+                                <td colspan="6" class="py-6 px-4 text-center text-gray-500">
+                                    กำลังโหลดข้อมูล...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <body class="bg-gray-100 text-gray-800"></body>
+
+        <!-- ==========================
+            หน้าฟอร์มเพิ่ม/แก้ไขข้อมูล (Form View)
+            ========================== -->
+        <div id="formView" class="hidden-page max-w-2xl mx-auto">
+            <div class="bg-white p-8 rounded-lg shadow-xl">
+                <!-- UPDATED: H1 with ID -->
+                <h1 id="formTitle" class="text-3xl font-bold text-gree mb-6">เพิ่มรายการกิจกรรม</h1>
+                <form id="addActivityForm">
+                    <!-- NEW: Hidden input for storing document ID during edit -->
+                    <input type="hidden" id="editDocId">
+
+                    <!-- ชื่อสถาบัน -->
+                    <div class="mb-4">
+                        <label for="institution" class="block text-sm font-medium text-gray-700 mb-1">ชื่อสถาบัน</label>
+                        <input type="text" id="institution" name="institution" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+
+                    <!-- ชื่อประเทศ -->
+                    <div class="mb-4">
+                        <label for="country" class="block text-sm font-medium text-gray-700 mb-1">ชื่อประเทศ</label>
+                        <input type="text" id="country" name="country" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+
+                    <!-- วันที่ลงนาม -->
+                    <div class="mb-4">
+                        <label for="startDate" class="block text-sm font-medium text-gray-700 mb-1">วันที่ลงนาม</label>
+                        <input type="date" id="startDate" name="startDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+
+                    <!-- วันที่หมดอายุ -->
+                    <div class="mb-4">
+                        <label for="endDate" class="block text-sm font-medium text-gray-700 mb-1">วันที่หมดอายุ</label>
+                        <input type="date" id="endDate" name="endDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+
+                    <!-- ลิงก์เอกสาร -->
+                    <div class="mb-6">
+                        <label for="docUrl" class="block text-sm font-medium text-gray-700 mb-1">ลิงก์เอกสาร (URL)</label>
+                        <input type="url" id="docUrl" name="docUrl" placeholder="https://example.com/document.pdf" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- ปุ่มบันทึก และ ยกเลิก -->
+                    <div class="flex justify-end gap-4">
+                        <button type="button" id="cancelButton" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg transition duration-300">
+                            ยกเลิก
+                        </button>
+                        <!-- UPDATED: Submit button with ID -->
+                        <button type="submit" id="submitButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300">
+                            บันทึกข้อมูล
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================
+        Modal สำหรับแจ้งเตือน (Alert)
+        ========================== -->
+    <div id="alertModal" class="modal-backdrop justify-center items-center">
+        <div class="modal-content bg-white p-6 rounded-lg shadow-xl text-center">
+            <div id="alertIcon" class="mx-auto mb-4 w-12 h-12 rounded-full flex items-center justify-center">
+                <!-- Icon (จะถูกเติมโดย JS) -->
+            </div>
+            <h3 id="alertTitle" class="text-lg font-medium text-gray-900 mb-2"></h3>
+            <p id="alertMessage" class="text-sm text-gray-600 mb-6"></p>
+            <button id="alertCloseButton" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                ตกลง
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================
+        Modal สำหรับยืนยัน (Confirm)
+        ========================== -->
+    <div id="confirmModal" class="modal-backdrop justify-center items-center">
+        <div class="modal-content bg-white p-6 rounded-lg shadow-xl">
+            <div class="text-center">
+                <div class="mx-auto mb-4 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                    <!-- Heroicon: exclamation-triangle -->
+                    <svg class="w-6 h-6 text-red-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                    </svg>                                        
+                </div>
+                <h3 id="confirmTitle" class="text-lg font-medium text-gray-900 mb-2">ยืนยันการลบ</h3>
+                <p id="confirmMessage" class="text-sm text-gray-600 mb-6">คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้? การกระทำนี้ไม่สามารถย้อนกลับได้</p>
+            </div>
+            <div class="flex justify-center gap-4">
+                <button id="confirmCancelButton" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg transition duration-300">
+                    ยกเลิก
+                </button>
+                <button id="confirmOkButton" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                    ลบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==========================
+        Firebase SDK และ JavaScript
+        ========================== -->
+    <script type="module">
+        // นำเข้า Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            // signInWithCustomToken, // ถูกลบออก
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            doc,
+            deleteDoc,
+            onSnapshot,
+            query,
+            setLogLevel,
+            getDoc,     // NEW: Import getDoc
+            updateDoc   // NEW: Import updateDoc
+        } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+
+        // ---[ START ] Firebase Configuration ---
+        // ใช้ config ที่ผู้ใช้ระบุมา
+        const firebaseConfig = {
+            apiKey: "AIzaSyCqck6v1ujGGiCoJitxSbiBc_ahW_-bV84",
+            authDomain: "international-relations-ef6ad.firebaseapp.com",
+            projectId: "international-relations-ef6ad",
+            storageBucket: "international-relations-ef6ad.firebasestorage.app",
+            messagingSenderId: "725607817513",
+            appId: "1:725607817513:web:eb291f0e716c941e1a1738",
+            measurementId: "G-T1F2DECL0B"
+        };
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app); // เพิ่ม Analytics
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = firebaseConfig.appId; // ดึง appId จาก config
+
+        setLogLevel('Debug');
+        let userId = null;
+        let activitiesCollectionRef = null;
+        let allActivities = []; // NEW: Store all activities here
+        // ---[ END ] Firebase Configuration ---
+
+
+        // ---[ START ] DOM Elements ---
+        const listView = document.getElementById("listView");
+        const formView = document.getElementById("formView");
+        const showFormButton = document.getElementById("showFormButton");
+        const cancelButton = document.getElementById("cancelButton");
+        const addActivityForm = document.getElementById("addActivityForm");
+        const activityTableBody = document.getElementById("activityTableBody");
+        const searchInput = document.getElementById("searchInput"); // NEW: Search input
+        
+        // NEW: Form elements for editing
+        const formTitle = document.getElementById("formTitle");
+        const submitButton = document.getElementById("submitButton");
+        const editDocId = document.getElementById("editDocId");
+
+        // Modal Elements
+        const alertModal = document.getElementById("alertModal");
+        const alertTitle = document.getElementById("alertTitle");
+        const alertMessage = document.getElementById("alertMessage");
+        const alertCloseButton = document.getElementById("alertCloseButton");
+        const alertIcon = document.getElementById("alertIcon");
+
+        const confirmModal = document.getElementById("confirmModal");
+        const confirmTitle = document.getElementById("confirmTitle");
+        const confirmMessage = document.getElementById("confirmMessage");
+        const confirmCancelButton = document.getElementById("confirmCancelButton");
+        const confirmOkButton = document.getElementById("confirmOkButton");
+        // ---[ END ] DOM Elements ---
+
+
+        // ---[ START ] Modal Functions ---
+        
+        // 1. ฟังก์ชันแสดง Alert Modal
+        function showMessage(message, title = "แจ้งเตือน", isError = false) {
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+
+            if (isError) {
+                alertIcon.innerHTML = `
+                    <svg class="w-6 h-6 text-red-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                    </svg>`;
+                alertIcon.className = "mx-auto mb-4 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center";
+                alertCloseButton.className = "w-full bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300";
+            } else {
+                alertIcon.innerHTML = `
+                    <svg class="w-6 h-6 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+                    </svg>`;
+                alertIcon.className = "mx-auto mb-4 w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center";
+                alertCloseButton.className = "w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300";
+            }
+            
+            alertModal.classList.add("flex");
+        }
+        alertCloseButton.addEventListener("click", () => alertModal.classList.remove("flex"));
+
+        // 2. ฟังก์ชันแสดง Confirm Modal
+        let confirmCallback = null;
+        function showConfirm(message, title = "ยืนยันการกระทำ", onConfirm) {
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+            confirmCallback = onConfirm; // เก็บ callback function ที่จะรันเมื่อกดยืนยัน
+            confirmModal.classList.add("flex");
+        }
+        
+        confirmCancelButton.addEventListener("click", () => {
+            confirmModal.classList.remove("flex");
+            confirmCallback = null;
+        });
+        
+        confirmOkButton.addEventListener("click", () => {
+            if (confirmCallback) {
+                confirmCallback();
+            }
+            confirmModal.classList.remove("flex");
+            confirmCallback = null;
+        });
+
+        // ---[ END ] Modal Functions ---
+
+
+        // ---[ START ] Form & Edit Handling ---
+
+        // NEW: Function to reset the form to 'add' or 'edit' mode visuals
+        function resetFormToMode(mode = 'add') {
+            addActivityForm.reset(); // เคลียร์ค่าในฟอร์ม
+            if (mode === 'add') {
+                formTitle.textContent = "เพิ่มรายการกิจกรรม";
+                submitButton.textContent = "บันทึกข้อมูล";
+                editDocId.value = ""; // ล้าง ID ที่ซ่อนไว้
+            } else {
+                formTitle.textContent = "แก้ไขรายการกิจกรรม";
+                submitButton.textContent = "อัปเดตข้อมูล";
+            }
+        }
+
+        // NEW: Function to handle clicking the 'Edit' button
+        async function handleEditClick(id) {
+            console.log(`Editing document: ${id}`);
+            try {
+                const docRef = doc(db, activitiesCollectionRef.path, id);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    // Set mode to 'edit' FIRST (this also resets the form)
+                    editDocId.value = id; // เก็บ ID ไว้ใน hidden input
+                    resetFormToMode('edit'); // Set titles and buttons
+
+                    // NOW, Populate form with existing data
+                    addActivityForm.institution.value = data.institution || '';
+                    addActivityForm.country.value = data.country || '';
+                    addActivityForm.startDate.value = data.startDate || '';
+                    addActivityForm.endDate.value = data.endDate || '';
+                    addActivityForm.docUrl.value = data.docUrl || '';
+                    
+                    // Switch view
+                    listView.classList.add("hidden-page");
+                    formView.classList.remove("hidden-page");
+
+                } else {
+                    console.error("No such document!");
+                    showMessage("ไม่พบข้อมูลที่จะแก้ไข", "ข้อผิดพลาด", true);
+                }
+            } catch (error) {
+                console.error("Error getting document for edit:", error);
+                showMessage(`เกิดข้อผิดพลาดในการดึงข้อมูล: ${error.message}`, "ข้อผิดพลาด", true);
+            }
+        }
+        
+        // MODIFIED: Page Navigation (now includes form reset)
+        showFormButton.addEventListener("click", () => {
+            resetFormToMode('add'); // ตั้งค่าฟอร์มเป็นโหมด 'add'
+            listView.classList.add("hidden-page");
+            formView.classList.remove("hidden-page");
+        });
+
+        cancelButton.addEventListener("click", () => {
+            resetFormToMode('add'); // รีเซ็ตฟอร์มเสมอเมื่อกดยกเลิก
+            formView.classList.add("hidden-page");
+            listView.classList.remove("hidden-page");
+        });
+
+        // ---[ END ] Form & Edit Handling ---
+
+
+        // ---[ START ] Firebase Authentication ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                userId = user.uid;
+                console.log("Authenticated User ID:", userId);
+                
+                const collectionPath = `artifacts/${appId}/public/data/activities`;
+                activitiesCollectionRef = collection(db, collectionPath);
+                console.log("Using Firestore collection:", collectionPath);
+
+                loadActivities();
+            } else {
+                console.log("User is not authenticated. Attempting sign-in...");
+                try {
+                    // ไม่มี initialAuthToken, จึง sign in anonymously เลย
+                    console.log("Signing in anonymously...");
+                    await signInAnonymously(auth);
+                } catch (error) {
+                    console.error("Authentication failed:", error);
+                    activityTableBody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-red-500">การยืนยันตัวตนล้มเหลว: ${error.message}</td></tr>`;
+                }
+            }
+        });
+        // ---[ END ] Firebase Authentication ---
+
+
+        // ---[ START ] Firebase Firestore Operations ---
+        
+        // NEW: Function to render the table from an array
+        function renderTable(activitiesToRender) {
+            activityTableBody.innerHTML = ""; // Clear existing table
+            
+            if (activitiesToRender.length === 0) {
+                activityTableBody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-gray-500 border border-gray-300">ไม่พบข้อมูลที่ตรงกับการค้นหา</td></tr>`;
+                return;
+            }
+
+            activitiesToRender.forEach((activityDoc) => {
+                const activity = activityDoc.data;
+                const activityId = activityDoc.id;
+
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-gray-50";
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 border border-gray-300">${escapeHTML(activity.institution)}</td>
+                    <td class="py-3 px-4 border border-gray-300">${escapeHTML(activity.country)}</td>
+                    <td class="py-3 px-4 border border-gray-300">${escapeHTML(activity.startDate)}</td>
+                    <td class="py-3 px-4 border border-gray-300">${escapeHTML(activity.endDate)}</td>
+                    <td class="py-3 px-4 border border-gray-300">
+                        ${activity.docUrl ? `<a href="${escapeHTML(activity.docUrl)}" target="_blank" class="text-blue-500 hover:underline">ดาวน์โหลด</a>` : 'ไม่มีไฟล์'}
+                    </td>
+                    <td class="py-3 px-4 text-center border border-gray-300">
+                        <button data-id="${activityId}" class="edit-btn bg-yellow-500 hover:bg-yellow-600 text-white text-sm font-bold py-1 px-3 rounded-lg transition duration-300 mr-2">
+                            แก้ไข
+                        </button>
+                        <button data-id="${activityId}" class="delete-btn bg-red-500 hover:bg-red-600 text-white text-sm font-bold py-1 px-3 rounded-lg transition duration-300">
+                            ลบ
+                        </button>
+                    </td>
+                `;
+                
+                activityTableBody.appendChild(tr);
+            });
+
+            // Add event listeners for delete buttons
+            document.querySelectorAll(".delete-btn").forEach(button => {
+                button.addEventListener("click", (e) => {
+                    const id = e.target.getAttribute("data-id");
+                    showConfirm("คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้?", "ยืนยันการลบ", () => {
+                        deleteActivity(id);
+                    });
+                });
+            });
+
+            // Add event listeners for edit buttons
+            document.querySelectorAll(".edit-btn").forEach(button => {
+                button.addEventListener("click", (e) => {
+                    const id = e.target.getAttribute("data-id");
+                    handleEditClick(id); // เรียกฟังก์ชันแก้ไข
+                });
+            });
+        }
+        
+        // NEW: Function to filter and then render
+        function filterAndRender() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            
+            if (!searchTerm) {
+                renderTable(allActivities); // Show all if search is empty
+                return;
+            }
+
+            const filteredActivities = allActivities.filter(activityDoc => {
+                const activity = activityDoc.data;
+                const institution = activity.institution ? activity.institution.toLowerCase() : '';
+                const country = activity.country ? activity.country.toLowerCase() : '';
+                const startDate = activity.startDate ? activity.startDate.toLowerCase() : ''; // NEW
+                const endDate = activity.endDate ? activity.endDate.toLowerCase() : ''; // NEW
+                
+                return institution.includes(searchTerm) || 
+                       country.includes(searchTerm) ||
+                       startDate.includes(searchTerm) || // NEW
+                       endDate.includes(searchTerm); // NEW
+            });
+            
+            renderTable(filteredActivities);
+        }
+
+        // 1. ฟังก์ชันโหลดข้อมูล (Real-time) - MODIFIED
+        function loadActivities() {
+            if (!activitiesCollectionRef) return;
+
+            const q = query(activitiesCollectionRef);
+            onSnapshot(q, (snapshot) => {
+                
+                // Store all docs in the global array
+                allActivities = snapshot.docs.map(doc => ({ 
+                    id: doc.id, 
+                    data: doc.data() 
+                }));
+                
+                // Filter and render based on the current search input value
+                filterAndRender();
+
+            }, (error) => {
+                console.error("Error loading activities:", error);
+                activityTableBody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-red-500 border border-gray-300">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+            });
+        }
+        
+        // NEW: Add event listener for the search input
+        searchInput.addEventListener("input", filterAndRender);
+
+        // 2. MODIFIED: ฟังก์ชันเพิ่ม หรือ อัปเดต ข้อมูล
+        addActivityForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (!activitiesCollectionRef) {
+                console.error("Collection reference is not set.");
+                showMessage("เกิดข้อผิดพลาด: ไม่สามารถเชื่อมต่อฐานข้อมูลได้", "ข้อผิดพลาด", true);
+                return;
+            }
+
+            const docIdToUpdate = editDocId.value;
+            
+            // รวบรวมข้อมูลจากฟอร์ม
+            const activityData = {
+                institution: addActivityForm.institution.value,
+                country: addActivityForm.country.value,
+                startDate: addActivityForm.startDate.value,
+                endDate: addActivityForm.endDate.value,
+                docUrl: addActivityForm.docUrl.value,
+            };
+
+            if (docIdToUpdate) {
+                // --- UPDATE ---
+                try {
+                    const docRef = doc(db, activitiesCollectionRef.path, docIdToUpdate);
+                    // อัปเดตเฉพาะข้อมูลในฟอร์ม (ไม่ยุ่งกับ createdAt, createdBy)
+                    await updateDoc(docRef, activityData); 
+                    
+                    console.log("Activity updated with ID:", docIdToUpdate);
+                    showMessage("อัปเดตข้อมูลสำเร็จ", "สำเร็จ", false);
+
+                    resetFormToMode('add'); // รีเซ็ตฟอร์มกลับโหมด "เพิ่ม"
+                    formView.classList.add("hidden-page");
+                    listView.classList.remove("hidden-page");
+
+                } catch (error) {
+                    console.error("Error updating document:", error);
+                    showMessage(`เกิดข้อผิดพลาดในการอัปเดตข้อมูล: ${error.message}`, "ข้อผิดพลาด", true);
+                }
+            } else {
+                // --- ADD ---
+                activityData.createdAt = new Date().toISOString();
+                activityData.createdBy = userId;
+
+                try {
+                    const docRef = await addDoc(activitiesCollectionRef, activityData);
+                    console.log("Activity added with ID:", docRef.id);
+                    
+                    showMessage("บันทึกข้อมูลสำเร็จ", "สำเร็จ", false);
+
+                    resetFormToMode('add'); // รีเซ็ตฟอร์ม
+                    formView.classList.add("hidden-page");
+                    listView.classList.remove("hidden-page");
+
+                } catch (error) {
+                    console.error("Error adding document:", error);
+                    showMessage(`เกิดข้อผิดพลาดในการบันทึกข้อมูล: ${error.message}`, "ข้อผิดพลาด", true);
+                }
+            }
+        });
+
+        // 3. ฟังก์ชันลบข้อมูล
+        async function deleteActivity(id) {
+            console.log(`Attempting to delete document with ID: ${id}`);
+            
+            try {
+                const docRef = doc(db, activitiesCollectionRef.path, id);
+                await deleteDoc(docRef);
+                console.log("Activity deleted successfully");
+                showMessage("ลบข้อมูลสำเร็จ", "สำเร็จ", false);
+                // onSnapshot จะอัปเดต UI ให้อัตโนมัติ (โดยการเรียก filterAndRender)
+            } catch (error) {
+                console.error("Error deleting document:", error);
+                showMessage(`เกิดข้อผิดพลาดในการลบข้อมูล: ${error.message}`, "ข้อผิดพลาด", true);
+            }
+        }
+        
+        // ---[ END ] Firebase Firestore Operations ---
+        
+        // ---[ START ] Utility Function ---
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return str.toString()
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#039;');
+        }
+        // ---[ END ] Utility Function ---
+
+    </script>
+
+</body>
+</html>

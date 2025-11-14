@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตารางบันทึกบริการวิชาการ</title>
+    <!-- โหลด Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    
+    <style>
+        /* ใช้ฟอนต์ Inter เป็นหลัก และ Kanit สำหรับภาษาไทย */
+        body {
+            font-family: 'Inter', 'Kanit', sans-serif;
+        }
+        /* เพิ่ม CSS สำหรับการซ่อนเส้นขอบของ table */
+        table {
+            border-collapse: collapse; /* ทำให้เส้นขอบติดกัน */
+        }
+        /* ลบเส้นขอบภายใน TH/TD ถ้าต้องการควบคุมด้วย div */
+        th, td {
+            border: none; /* ลบเส้นขอบเริ่มต้นของ th/td */
+        }
+        /* กำหนด border-bottom สำหรับ TH และ TR เพื่อสร้างเส้นแบ่ง */
+        thead tr {
+            border-bottom: 1px solid white; /* border-gray-500 (เข้มขึ้น) */
+        }
+        tbody tr {
+            border-bottom: 1px solid white; /* border-gray-500 (เข้มขึ้น) */
+        }
+        /* ============================================================
+        การเปลี่ยนแปลง:
+        - แก้ไข CSS Selector ให้ซับซ้อนขึ้นเล็กน้อย
+        - 1. ให้ <th> (หัวตาราง) ทุกตัวมีเส้นขอบขวา
+        - 2. ให้ <td> (เซลล์ข้อมูล) ทุกตัว (ยกเว้นตัวสุดท้าย) มีเส้นขอบขวา
+        ============================================================
+        */
+        th, td:not(:last-child) {
+            border-right: 1px solid white; /* border-gray-500 (เข้มขึ้น) */
+        }
+        /* ============================================================
+        การเปลี่ยนแปลง:
+        - เพิ่ม CSS Rule นี้ เพื่อสั่งให้ <th> ตัวสุดท้ายในแถวแรก
+          (คือช่อง "ดำเนินการ") "ไม่มี" เส้นขอบขวา
+        ============================================================
+        */
+        thead tr:first-child th:last-child {
+            border-right: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 md:p-8">
+
+    <!-- 
+    ============================================================
+    ส่วนที่ 1: หน้าตาราง (แสดงผลเริ่มต้น)
+    ============================================================
+    --><div id="page-table" class="container mx-auto">
+        
+        <!-- Header: Title and Button -->
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+            <!-- Title -->
+            <h1 class="text-2xl md:text-3xl font-bold text-black-600">
+                ตารางบันทึกบริการวิชาการ
+            </h1>
+
+            <!-- Button Group -->
+            <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <!-- *** NEW: Back Button (Link) *** -->
+                <!-- ลิงก์นี้จะพาไปที่ index.html -->
+                <a href="index.html" class="bg-gray-500 text-white px-5 py-2 rounded-lg font-semibold shadow hover:bg-gray-600 transition duration-300 w-full sm:w-auto text-center">
+                    กลับหน้าหลัก
+                </a>
+                
+                <!-- Existing Add Button -->
+                <button id="show-form-btn" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold shadow hover:bg-blue-700 transition duration-300 w-full sm:w-auto text-center">
+                    เพิ่มรายการ
+                </button>
+            </div>
+        </div>
+
+        <!-- 
+        ============================================================
+        *** NEW: Search Bar (Styled) ***
+        ============================================================
+        -->
+        <div class="mb-6"> <!-- เพิ่มระยะห่างด้านล่าง -->
+            <div class="relative">
+                <input type="text" id="search-input" placeholder="ค้นหาตามชื่อโครงการ, ผู้รับผิดชอบ, ภาควิชา, หรืองบประมาณ..." class="w-full px-5 py-3 pl-12 rounded-full border border-gray-200 bg-white shadow-md text-gray-700 placeholder-gray-400 transition duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400">
+                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"> <!-- ปรับ left-4 -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <!-- *** END: Search Bar *** -->
+        
+
+        <!-- Table Container --><div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <table class="w-full table-fixed">
+                
+                <thead class="bg-orange-300 text-black">
+                    <tr class="">
+                        <th rowspan="4" class="py-3 px-4 text-left font-semibold align-top">
+                            ชื่อโครงการ
+                        </th>
+                        <th colspan="4" class="py-3 px-4 text-center font-semibold">
+                            แหล่งงบประมาณ
+                        </th>
+                        <th rowspan="4" class="py-3 px-4 text-left font-semibold align-top">
+                            ผู้รับผิดชอบโครงการ
+                        </th>
+                        <th rowspan="4" class="py-3 px-4 text-left font-semibold align-top">
+                            ภาควิชา
+                        </th>
+                        <th rowspan="4" class="py-3 px-4 text-left font-semibold align-top">
+                            จำนวนงบประมาณ
+                        </th>
+                        <th colspan="2" class="py-3 px-4 text-center font-semibold">
+                            ระยะเวลาในการดำเนินโครงการ
+                        </th>
+                        <th colspan="4" class="py-3 px-4 text-center font-semibold">
+                            จัดสรร (กรณีเป็นบุคลากรภายใน)
+                        </th>
+                        <th rowspan="4" class="py-3 px-4 text-left font-semibold align-top">
+                            ข้อมูลอื่นๆ
+                        </th>
+                        <th rowspan="4" class="py-3 px-4 text-left font-semibold align-top">
+                            หมายเหตุ
+                        </th>
+                        <th rowspan="4" class="py-3 px-4 text-left font-semibold align-top">
+                            ดำเนินการ
+                        </th>
+                    </tr>
+                    
+                    <!-- Header Row 2 --><tr class="">
+                        <th colspan="2" class="py-3 px-4 text-center font-semibold">
+                            แหล่งทุนภายใน
+                        </th>
+                        <th colspan="2" class="py-3 px-4 text-center font-semibold">
+                            แหล่งทุนภายนอก
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold align-middle">
+                            เริ่ม
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold align-middle">
+                            สิ้นสุด
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold align-middle">
+                            ผู้รับผิดชอบโครงการ
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold align-middle">
+                            มหา<br>วิทยาลัย
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold align-middle">
+                            คณะ
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold align-middle">
+                            ภาควิชา
+                        </th>
+                    </tr>
+
+                    <!-- Header Row 3 --><tr class="">
+                        <th rowspan="2" class="py-3 px-4 text-left font-semibold align-middle">
+                            งบประมาณแผ่นดิน
+                        </th>
+                        <th rowspan="2" class="py-3 px-4 text-left font-semibold align-middle">
+                            รายได้
+                        </th>
+                        <th rowspan="2" class="py-3 px-4 text-left font-semibold align-middle">
+                            ในประเทศ
+                        </th>
+                        <th rowspan="2" class="py-3 px-4 text-left font-semibold align-middle">
+                            ต่างประเทศ
+                        </th>
+                    </tr>
+                    
+                    <!-- Header Row 4 (Empty) --><tr class="">
+                        <!-- This row is intentionally left blank to align 'จัดสรร' headers --></tr>
+                </thead>
+
+                <!-- Table Body --><tbody class="bg-white" id="table-body">
+                    <!-- No Data Row (FIXED: colspan changed from 18 to 17) --><tr id="no-data-row">
+                        <td colspan="17" class="py-16 px-4 text-center text-gray-500">
+                            ยังไม่มีข้อมูลบริการวิชาการ
+                        </td>
+                    </tr>
+                    <!-- ข้อมูลจะถูกเพิ่มที่นี่โดย JavaScript --></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- 
+    ============================================================
+    ส่วนที่ 2: หน้าฟอร์ม (ซ่อนไว้เริ่มต้น)
+    ============================================================
+    --><div id="page-form" class="container mx-auto max-w-4xl hidden">
+        
+        <!-- Form Container --><div class="bg-white rounded-lg shadow-xl overflow-hidden flex flex-col">
+            
+            <!-- Form Header --><div class="flex justify-between items-center p-5 border-b">
+                <h2 id="form-title-text" class="text-2xl font-semibold text-gray-800">เพิ่มรายการบริการวิชาการ</h2>
+                <!-- ปุ่ม X สำหรับปิด (เพิ่ม class "show-table-btn") --><button class="show-table-btn text-gray-400 hover:text-gray-600 text-3xl font-light" title="กลับไปหน้าหลัก">&times;</button>
+            </div>
+            
+            
+            <!-- Form Body --><form id="academicServiceForm" class="p-5 overflow-y-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                    
+                    <!-- Group 1: Project Details --><div class="md:col-span-2">
+                        <h3 class="text-lg font-medium text-blue-600 mb-2 border-b pb-1">รายละเอียดโครงการ</h3>
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label for="projectName" class="block text-sm font-medium text-gray-700">ชื่อโครงการ</label>
+                        <input type="text" id="projectName" name="projectName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                    </div>
+                    
+                    <div>
+                        <label for="projectLead" class="block text-sm font-medium text-gray-700">ผู้รับผิดชอบโครงการ</label>
+                        <input type="text" id="projectLead" name="projectLead" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                    </div>
+                    
+                    <div>
+                        <label for="position" class="block text-sm font-medium text-gray-700">ภาควิชา</label>
+                        <input type="text" id="position" name="position" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                         <label for="estimatedAmount" class="block text-sm font-medium text-gray-700">จำนวนงบประมาณ</label>
+                         <input type="number" id="estimatedAmount" name="estimatedAmount" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Group 2: Project Duration --><div class="md:col-span-2 mt-4">
+                        <h3 class="text-lg font-medium text-blue-600 mb-2 border-b pb-1">ระยะเวลาในการดำเนินโครงการ</h3>
+                    </div>
+                    
+                    <div>
+                        <label for="startDate" class="block text-sm font-medium text-gray-700">เริ่ม</label>
+                        <input type="date" id="startDate" name="startDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label for="endDate" class="block text-sm font-medium text-gray-700">สิ้นสุด</label>
+                        <input type="date" id="endDate" name="endDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Group 3: Budget Source --><div class="md:col-span-2 mt-4">
+                        <h3 class="text-lg font-medium text-blue-600 mb-2 border-b pb-1">แหล่งงบประมาณ (ใส่จำนวนเงิน)</h3>
+                    </div>
+                    
+                    <div>
+                        <label for="budgetGov" class="block text-sm font-medium text-gray-700">งบประมาณแผ่นดิน</label>
+                        <input type="number" id="budgetGov" name="budgetGov" placeholder="0.00" step="0.01" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label for="budgetIncome" class="block text-sm font-medium text-gray-700">งบประมาณรายได้</label>
+                        <input type="number" id="budgetIncome" name="budgetIncome" placeholder="0.00" step="0.01" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label for="budgetExternalDom" class="block text-sm font-medium text-gray-700">แหล่งทุนภายนอก (ในประเทศ)</label>
+                        <input type="number" id="budgetExternalDom" name="budgetExternalDom" placeholder="0.00" step="0.01" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label for="budgetExternalInt" class="block text-sm font-medium text-gray-700">แหล่งทุนภายนอก (ต่างประเทศ)</label>
+                        <input type="number" id="budgetExternalInt" name="budgetExternalInt" placeholder="0.00" step="0.01" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Group 4: Allocation --><div class="md:col-span-2 mt-4">
+                         <h3 class="text-lg font-medium text-blue-600 mb-2 border-b pb-1">จัดสรร (กรณีเป็นบุคลากรภายใน)</h3>
+                    </div>
+                    <!-- FIXED: Removed lg:grid-cols-5, as there are 4 items --><div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                             <div>
+                                 <label for="allocLead" class="block text-sm font-medium text-gray-700">ผู้รับผิดชอบ</label>
+                                 <input type="text" id="allocLead" name="allocLead" placeholder="ชื่อผู้รับผิดชอบ" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                             </div>
+                             <div>
+                                 <label for="allocCmu" class="block text-sm font-medium text-gray-700">มหาวิทยาลัย</label>
+                                 <input type="text" id="allocCmu" name="allocCmu" placeholder="เช่น มน." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                             </div>
+                             <div>
+                                 <label for="allocFaculty" class="block text-sm font-medium text-gray-700">คณะ</label>
+                                 <input type="text" id="allocFaculty" name="allocFaculty" placeholder="เช่น คณะสังคมศาสตร์" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                             </div>
+                             <div>
+                                 <label for="allocDept" class="block text-sm font-medium text-gray-700">ภาควิชา</label>
+                                 <input type="text" id="allocDept" name="allocDept" placeholder="ชื่อภาควิชา" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                             </div>
+                    </div>
+
+                    <!-- Group 5: Additional Info --><div class="md:col-span-2 mt-4">
+                        <h3 class="text-lg font-medium text-blue-600 mb-2 border-b pb-1">ข้อมูลเพิ่มเติม</h3>
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label for="otherInfo" class="block text-sm font-medium text-gray-700">ข้อมูลอื่นๆ</label>
+                        <textarea id="otherInfo" name="otherInfo" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label for="remarks" class="block text-sm font-medium text-gray-700">หมายเหตุ</label>
+                        <textarea id="remarks" name="remarks" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
+                    </div>
+                    
+                </div>
+            </form>
+            
+            <!-- Form Footer --><div class="flex justify-end items-center p-5 border-t bg-gray-50">
+                <!-- ปุ่มยกเลิก (เพิ่ม class "show-table-btn") --><button class="show-table-btn bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold mr-2 hover:bg-gray-300 transition duration-300">
+                    ยกเลิก
+                </button>
+                <button type="submit" form="academicServiceForm" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition duration-300">
+                    บันทึกข้อมูล
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 
+    ============================================================
+    NEW: ส่วนที่ 3: Modal ยืนยันการลบ (ซ่อนไว้เริ่มต้น)
+    ============================================================
+    -->
+    <div id="delete-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full">
+            <h2 class="text-lg font-bold mb-4">ยืนยันการลบ</h2>
+            <p class="text-gray-700 mb-6">คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้?</p>
+            <div class="flex justify-end gap-4">
+                <button id="modal-cancel-btn" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-semibold hover:bg-gray-400 transition duration-300">
+                    ยกเลิก
+                </button>
+                <button id="modal-confirm-btn" class="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition duration-300">
+                    ยืนยัน
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 
+    ============================================================
+    JAVASCRIPT (อัปเดตเส้นขอบใน JS)
+    ============================================================
+    --><script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            // --- 1. ตั้งค่าตัวแปรหลัก ---
+            const pageTable = document.getElementById('page-table');
+            const pageForm = document.getElementById('page-form');
+            const showFormBtn = document.getElementById('show-form-btn');
+            const showTableBtns = document.querySelectorAll('.show-table-btn');
+            const academicForm = document.getElementById('academicServiceForm');
+            const tableBody = document.getElementById('table-body');
+            const noDataRow = document.getElementById('no-data-row');
+            
+            // --- NEW: ตัวแปรสำหรับฟอร์ม (แก้ไข) ---
+            const formTitle = document.getElementById('form-title-text');
+            const defaultFormTitle = formTitle.textContent;
+            let editingId = null; // ตัวแปรสำคัญ: null = เพิ่มใหม่, 
+                                  // มีค่า = แก้ไข
+
+            // --- NEW: Key สำหรับ localStorage ---
+            const storageKey = 'academicServicesData';
+
+            // --- NEW: ตัวแปรสำหรับ Modal ยืนยันการลบ ---
+            const deleteModal = document.getElementById('delete-modal');
+            const modalCancelBtn = document.getElementById('modal-cancel-btn');
+            const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+            let idToDeletePending = null; // เก็บ ID ที่รอลบ
+
+            // --- NEW: ตัวแปรสำหรับค้นหา ---
+            const searchInput = document.getElementById('search-input');
+
+
+            // --- 2. ฟังก์ชันสลับหน้า ---
+            function displayFormPage() {
+                pageTable.classList.add('hidden');
+                pageForm.classList.remove('hidden');
+            }
+
+            function displayTablePage() {
+                pageForm.classList.add('hidden');
+                pageTable.classList.remove('hidden');
+            }
+
+            // --- 3. ฟังก์ชันจัดการข้อมูล ---
+
+            /**
+             * ดึงข้อมูลทั้งหมดจาก localStorage
+             * @returns {Array} อาร์เรย์ของข้อมูล
+             */
+            function getDataFromStorage() {
+                return JSON.parse(localStorage.getItem(storageKey) || '[]');
+            }
+
+            /**
+             * บันทึกอาร์เรย์ข้อมูลลง localStorage
+             * @param {Array} data อาร์เรย์ของข้อมูลที่จะบันทึก
+             */
+            function saveDataToStorage(data) {
+                localStorage.setItem(storageKey, JSON.stringify(data));
+            }
+
+            /**
+             * สร้างแถว 1 แถวในตาราง
+             * @param {Object} data ข้อมูลสำหรับ 1 แถว
+             */
+            function createRow(data) {
+                const newRow = tableBody.insertRow();
+                newRow.className = 'hover:bg-gray-50';
+                // NEW: เก็บ ID ไว้ในแถวเพื่อใช้ลบ/แก้ไข
+                newRow.dataset.id = data.id;
+
+                // ฟังก์ชันช่วยสร้าง cell (ADDED break-words)
+                function createCell(text) {
+                    const cell = newRow.insertCell();
+                    cell.textContent = text || '-';
+                    cell.className = 'py-3 px-4 text-left align-top break-words';
+                    return cell;
+                }
+                
+                // ฟังก์ชันช่วยสร้าง cell ตัวเลข (จัดชิดขวา) (ADDED break-words)
+                function createNumericCell(value) {
+                    const num = parseFloat(value || 0);
+                    const text = isNaN(num) ? '-' : num.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    const cell = createCell(text);
+                    cell.classList.add('text-right');
+                    return cell;
+                }
+
+                // เรียงลำดับ Cell ให้ตรงกับ Header
+                createCell(data.projectName);
+                createNumericCell(data.budgetGov);
+                createNumericCell(data.budgetIncome);
+                createNumericCell(data.budgetExternalDom);
+                createNumericCell(data.budgetExternalInt);
+                createCell(data.projectLead);
+                createCell(data.position);
+                createNumericCell(data.estimatedAmount);
+                createCell(data.startDate);
+                createCell(data.endDate);
+                createCell(data.allocLead);
+                createCell(data.allocCmu);
+                createCell(data.allocFaculty);
+                createCell(data.allocDept);
+                createCell(data.otherInfo);
+                createCell(data.remarks);
+                
+                // Cell สำหรับปุ่มดำเนินการ
+                const actionCell = newRow.insertCell();
+                // ลบคลาส border-r ออกจากเซลล์สุดท้าย
+                actionCell.className = 'py-3 px-4 text-left align-top break-words';
+                
+                actionCell.innerHTML = `
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" class="edit-btn bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold hover:bg-blue-600 transition duration-200 shadow">
+                            แก้ไข
+                        </button>
+                        <button type="button" class="delete-btn bg-red-500 text-white px-3 py-1 rounded-full text-xs font-semibold hover:bg-red-600 transition duration-200 shadow">
+                            ลบ
+                        </button>
+                    </div>
+                `;
+            }
+
+            /**
+             * (UPDATED) วาดตารางใหม่ทั้งหมดจากข้อมูล
+             * @param {Array} data อาร์เรย์ของข้อมูล
+             */
+            function renderTable(data) {
+                // ลบแถวเก่าทั้งหมด (ยกเว้นแถว "ไม่มีข้อมูล")
+                const dataRows = tableBody.querySelectorAll('tr:not(#no-data-row)');
+                dataRows.forEach(row => row.remove());
+
+                if (data.length === 0) {
+                    // ถ้าไม่มีข้อมูล ให้แสดงแถว "ไม่มีข้อมูล"
+                    noDataRow.style.display = 'table-row';
+
+                    // --- NEW: อัปเดตข้อความ "ไม่มีข้อมูล" ---
+                    const searchTerm = searchInput ? searchInput.value.trim() : '';
+                    
+                    if (searchTerm !== '') {
+                        noDataRow.querySelector('td').textContent = 'ไม่พบข้อมูลที่ตรงกับการค้นหา';
+                    } else {
+                        noDataRow.querySelector('td').textContent = 'ยังไม่มีข้อมูลบริการวิชาการ';
+                    }
+                    // --- END: อัปเดตข้อความ ---
+
+                } else {
+                    // ถ้ามีข้อมูล ให้ซ่อนแถว "ไม่มีข้อมูล"
+                    noDataRow.style.display = 'none';
+                    // วาดแถวใหม่ทีละแถว
+                    data.forEach(item => createRow(item));
+                }
+            }
+
+            /**
+             * --- NEW: ฟังก์ชันค้นหา ---
+             * กรองข้อมูลตารางตามคำค้นหา
+             */
+            function handleSearch() {
+                // 1. ดึงคำค้นหา (ตัวพิมพ์เล็ก, ตัดช่องว่าง)
+                const searchTerm = searchInput.value.toLowerCase().trim();
+                
+                // 2. ดึงข้อมูลทั้งหมดจาก storage
+                const allData = getDataFromStorage();
+                
+                // 3. กรองข้อมูล
+                if (searchTerm === '') {
+                    // ถ้าช่องค้นหาว่าง, แสดงทั้งหมด
+                    renderTable(allData);
+                } else {
+                    // ถ้ามีคำค้นหา, กรองข้อมูล
+                    const filteredData = allData.filter(item => {
+                        // ค้นหาจาก: ชื่อโครงการ, ผู้รับผิดชอบ, ภาควิชา
+                        const nameMatch = item.projectName?.toString().toLowerCase().includes(searchTerm) || false;
+                        const leadMatch = item.projectLead?.toString().toLowerCase().includes(searchTerm) || false;
+                        const positionMatch = item.position?.toString().toLowerCase().includes(searchTerm) || false;
+                        // --- NEW: เพิ่มการค้นหาตาม 'จำนวนงบประมาณ' ---
+                        const amountMatch = item.estimatedAmount?.toString().toLowerCase().includes(searchTerm) || false;
+                        
+                        return nameMatch || leadMatch || positionMatch || amountMatch;
+                    });
+                    
+                    // 4. วาดตารางใหม่ด้วยข้อมูลที่กรองแล้ว
+                    renderTable(filteredData);
+                }
+            }
+
+
+            // --- 4. การเชื่อมโยง Event Listeners ---
+
+            // --- (NEW) Event Listener สำหรับการค้นหา ---
+            searchInput.addEventListener('input', handleSearch);
+
+            // --- (UPDATED) คลิก "เพิ่มรายการ" ---
+            showFormBtn.addEventListener('click', function() {
+                // 1. รีเซ็ตฟอร์ม (เผื่อค้างจากการแก้ไข)
+                academicForm.reset();
+                // 2. ตั้งค่าโหมดเป็น "เพิ่ม"
+                editingId = null;
+                // 3. ตั้งชื่อหัวข้อฟอร์ม
+                formTitle.textContent = defaultFormTitle;
+                // 4. แสดงฟอร์ม
+                displayFormPage();
+            });
+
+            // --- (UPDATED) คลิก "X" หรือ "ยกเลิก" ---
+            showTableBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 1. รีเซ็ตฟอร์ม
+                    academicForm.reset();
+                    // 2. ล้างโหมดแก้ไข
+                    editingId = null;
+                    // 3. คืนค่าหัวข้อฟอร์ม
+                    formTitle.textContent = defaultFormTitle;
+                    // 4. กลับไปหน้าตาราง
+                    displayTablePage();
+                });
+            });
+
+            // --- (UPDATED) การจัดการฟอร์ม (Submit) ---
+            academicForm.addEventListener('submit', function(event) {
+                event.preventDefault();
+                
+                // 1. ดึงข้อมูลจากฟอร์ม
+                const formData = new FormData(academicForm);
+                const data = Object.fromEntries(formData.entries());
+                
+                // 2. ดึงข้อมูลเก่าจาก storage
+                const allData = getDataFromStorage();
+                
+                // 3. ตรวจสอบโหมด (เพิ่ม หรือ แก้ไข)
+                if (editingId) {
+                    // --- โหมดแก้ไข ---
+                    data.id = editingId;
+                    const index = allData.findIndex(item => item.id === editingId);
+                    if (index > -1) {
+                        allData[index] = data;
+                    }
+                } else {
+                    // --- โหมดเพิ่มใหม่ ---
+                    data.id = Date.now().toString();
+                    allData.push(data);
+                }
+                
+                // 4. บันทึกข้อมูลใหม่ลง storage
+                saveDataToStorage(allData);
+                
+                // 5. วาดตารางใหม่
+                // *** NEW: ต้องแน่ใจว่าการค้นหาถูกล้างค่า ***
+                searchInput.value = ''; // ล้างค่าในช่องค้นหา
+                renderTable(allData); // วาดตารางใหม่ (ด้วยข้อมูลทั้งหมด)
+
+                // 6. เคลียร์ฟอร์ม
+                academicForm.reset(); 
+                
+                // 7. --- NEW: รีเซ็ตโหมดและหัวข้อ ---
+                editingId = null;
+                formTitle.textContent = defaultFormTitle;
+                
+                // 8. กลับไปหน้าตาราง
+                displayTablePage();
+            });
+
+            // --- (UPDATED) จัดการการคลิกปุ่ม "ลบ" และ "แก้ไข" ---
+            tableBody.addEventListener('click', function(event) {
+                
+                // --- (UPDATED) จัดการปุ่มลบ ---
+                if (event.target.classList.contains('delete-btn')) {
+                    const row = event.target.closest('tr');
+                    idToDeletePending = row.dataset.id;
+                    deleteModal.classList.remove('hidden');
+                }
+
+                // --- (NEW) จัดการปุ่มแก้ไข ---
+                if (event.target.classList.contains('edit-btn')) {
+                    const row = event.target.closest('tr');
+                    const idToEdit = row.dataset.id;
+                    
+                    const allData = getDataFromStorage();
+                    const itemToEdit = allData.find(item => item.id === idToEdit);
+                    
+                    if (!itemToEdit) {
+                        console.error('ไม่พบข้อมูลที่จะแก้ไข');
+                        return;
+                    }
+                    
+                    // 3. เอาข้อมูลไปใส่ในฟอร์ม
+                    for (const [key, value] of Object.entries(itemToEdit)) {
+                        const field = academicForm.elements[key];
+                        if (field) {
+                            field.value = value;
+                        }
+                    }
+                    
+                    editingId = idToEdit;
+                    formTitle.textContent = 'แก้ไขรายการบริการวิชาการ';
+                    displayFormPage();
+                }
+            });
+
+            // --- (NEW) Event Listeners สำหรับ Modal ---
+
+            // คลิก "ยกเลิก" บน Modal
+            modalCancelBtn.addEventListener('click', function() {
+                deleteModal.classList.add('hidden');
+                idToDeletePending = null;
+            });
+
+            // คลิก "ยืนยัน" บน Modal (ทำการลบจริง)
+            modalConfirmBtn.addEventListener('click', function() {
+                if (idToDeletePending) {
+                    let allData = getDataFromStorage();
+                    allData = allData.filter(item => item.id !== idToDeletePending);
+                    saveDataToStorage(allData);
+                    
+                    // *** NEW: ต้องวาดตารางใหม่โดยอิงตามการค้นหาปัจจุบัน ***
+                    handleSearch(); // เรียก handleSearch() เพื่อวาดตารางใหม่
+                                    // (มันจะดึงข้อมูลใหม่และกรองตาม searchInput ปัจจุบัน)
+                }
+                
+                deleteModal.classList.add('hidden');
+                idToDeletePending = null;
+            });
+
+            // --- 5. โหลดข้อมูลเริ่มต้น (NEW) ---
+            // เมื่อหน้าเว็บโหลดเสร็จ ให้ดึงข้อมูลจาก storage มาแสดงผล
+            const initialData = getDataFromStorage();
+            renderTable(initialData);
+
+        });
+    </script>
+</body>
+</html>

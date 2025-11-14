@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกกิจกรรมต่างประเทศ</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ใช้ฟอนต์ Inter เป็นหลัก และ Kanit สำหรับภาษาไทย */
+        body {
+            font-family: 'Inter', 'Kanit', sans-serif;
+        }
+        /* ซ่อน scrollbar ขณะที่ modal เปิด */
+        .modal-open {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 md:p-8">
+
+    <div class="container mx-auto max-w-full">
+        
+        <!-- Header: Title and Button -->
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+            <!-- Title -->
+            <h1 class="text-2xl md:text-3xl font-bold text-black mb-4 md:mb-0">
+                ตารางบันทึกกิจกรรมต่างประเทศ
+            </h1>
+            
+            <!-- Button Group -->
+            <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
+                <!-- Back Button (New) -->
+                <a href="index.html" class="bg-gray-500 text-white px-5 py-2 rounded-lg font-semibold shadow hover:bg-gray-600 transition duration-300 w-full md:w-auto text-center">
+                    กลับหน้าหลัก
+                </a>
+                <!-- Add New Button -->
+                <button id="add-new-item-button" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold shadow hover:bg-blue-700 transition duration-300 w-full md:w-auto text-center">
+                    เพิ่มรายการ
+                </button>
+            </div>
+        </div>
+
+        <!-- *** START: Search Bar (อัปเดต) *** -->
+        <div class="mb-4">
+            <!-- <label for="search-input" class="block text-sm font-medium text-gray-700 mb-2">ค้นหา:</label> <!-- ลบ label นี้ออก -->
+            <div class="relative rounded-full shadow-sm"> <!-- เปลี่ยนเป็น rounded-full -->
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"> <!-- เพิ่ม padding pl-4 -->
+                    <!-- ไอคอนแว่นขยาย -->
+                    <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <input type="text" id="search-input" 
+                       placeholder="ค้นหาจาก ชื่อ, ตำแหน่ง, สถาบัน, ประเทศ, รายละเอียด..." 
+                       class="w-full p-3 pl-12 border border-gray-300 rounded-full focus:ring-blue-500 focus:border-blue-500" <!-- เปลี่ยนเป็น rounded-full และเพิ่ม pl-12 -->
+                       <!-- autocomplete="off"> -->
+            </div>
+        </div>
+        <!-- *** END: Search Bar *** -->
+
+        <!-- Table Container (*** แก้ไข: เปลี่ยน overflow-x-auto เป็น overflow-hidden ***) -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <!-- Table -->
+            <table class="min-w-full border border-gray-200">
+                
+                <!-- Table Header -->
+                <thead class="bg-orange-300 text-black-900">
+                    <!-- Header Row 1 -->
+                    <tr class="border-b border-gray-200">
+                        <th colspan="6" class="py-3 px-4 text-center font-semibold border-r border-gray-200">
+                            ประเภทกิจกรรม
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            ชื่อ-นามสกุล
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            ตำแหน่ง
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            ชื่อสถาบัน
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            ชื่อประเทศ
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            รายละเอียดกิจกรรม
+                        </th>
+                        <!-- *** START: แก้ไขหัวตาราง *** -->
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            ลิงก์เอกสาร
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            ลิงก์รูปภาพ
+                        </th>
+                        <!-- *** END: แก้ไขหัวตาราง *** -->
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            ข้อมูลอื่นๆ
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold border-r border-gray-200 align-middle">
+                            หมายเหตุ
+                        </th>
+                        <th rowspan="3" class="py-3 px-4 text-left font-semibold align-middle">
+                            จัดการ
+                        </th>
+                    </tr>
+                    
+                    <!-- Header Row 2 -->
+                    <tr class="border-b border-gray-200">
+                        <th colspan="3" class="py-3 px-4 text-center font-semibold border-r border-gray-200">
+                            INBOUND
+                        </th>
+                        <th colspan="3" class="py-3 px-4 text-center font-semibold border-r border-gray-200">
+                            OUTBOUND
+                        </th>
+                    </tr>
+
+                    <!-- Header Row 3 -->
+                    <tr class="border-b border-gray-200">
+                        <th class="py-3 px-4 text-left font-semibold border-r border-gray-200">นิสิตแลกเปลี่ยน</th>
+                        <th class="py-3 px-4 text-left font-semibold border-r border-gray-200">อาจารย์แลกเปลี่ยน</th>
+                        <th class="py-3 px-4 text-left font-semibold border-r border-gray-200">วิทยากร</th>
+                        <th class="py-3 px-4 text-left font-semibold border-r border-gray-200">นิสิตแลกเปลี่ยน</th>
+                        <th class="py-3 px-4 text-left font-semibold border-r border-gray-200">อาจารย์แลกเปลี่ยน</th>
+                        <th class="py-3 px-4 text-left font-semibold border-r border-gray-200">วิทยากร</th>
+                    </tr>
+                </thead>
+
+                <!-- Table Body -->
+                <tbody id="activity-table-body" class="bg-white">
+                    <!-- No Data Row -->
+                    <tr id="no-data-row">
+                        <td colspan="16" class="py-16 px-4 text-center text-gray-500">
+                            ยังไม่มีข้อมูลกิจกรรม
+                        </td>
+                    </tr>
+                    <!-- ข้อมูลจะถูกเพิ่มโดย JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- Modal HTML (Add/Edit Form) -->
+    <!-- Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden"></div>
+
+    <!-- Modal Content -->
+    <div id="activity-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-full overflow-y-auto">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center p-4 border-b">
+                <h3 id="modal-title" class="text-xl font-semibold text-gray-900">
+                    เพิ่มรายการกิจกรรมใหม่
+                </h3>
+                <button id="modal-close-button" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Modal Body (Form) -->
+            <form id="activity-form" class="p-6 space-y-4">
+                <input type="hidden" id="activity-index" value="-1">
+
+                <!-- ประเภทกิจกรรม -->
+                <div>
+                    <label for="activity-type" class="block mb-2 text-sm font-medium text-gray-900">ประเภทกิจกรรม</label>
+                    <select id="activity-type" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+                        <option value="" disabled selected>เลือกประเภท</option>
+                        <option value="visit_in">นิสิตแลกเปลี่ยน (INBOUND)</option>
+                        <option value="guest_lecturer_in">อาจารย์แลกเปลี่ยน (INBOUND)</option>
+                        <option value="speaker_in">วิทยากร (INBOUND)</option>
+                        <option value="student_exchange_out">นิสิตแลกเปลี่ยน (OUTBOUND)</option>
+                        <option value="lecturer_exchange_out">อาจารย์แลกเปลี่ยน (OUTBOUND)</option>
+                        <option value="speaker_out">วิทยากร (OUTBOUND)</option>
+                    </select>
+                </div>
+
+                <!-- ชื่อ-นามสกุล -->
+                <div>
+                    <label for="full-name" class="block mb-2 text-sm font-medium text-gray-900">ชื่อ-นามสกุล</label>
+                    <input type="text" id="full-name" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="กรอกชื่อ-นามสกุล" required>
+                </div>
+
+                <!-- ตำแหน่ง -->
+                <div>
+                    <label for="position" class="block mb-2 text-sm font-medium text-gray-900">ตำแหน่ง</label>
+                    <input type="text" id="position" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="กรอกตำแหน่ง">
+                </div>
+
+                <!-- ชื่อสถาบัน -->
+                <div>
+                    <label for="institution" class="block mb-2 text-sm font-medium text-gray-900">ชื่อสถาบัน</label>
+                    <input type="text" id="institution" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="กรอกชื่อสถาบัน">
+                </div>
+                
+                <!-- ชื่อประเทศ -->
+                <div>
+                    <label for="country" class="block mb-2 text-sm font-medium text-gray-900">ชื่อประเทศ</label>
+                    <input type="text" id="country" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="กรอกชื่อประเทศ">
+                </div>
+
+                <!-- รายละเอียดกิจกรรม -->
+                <div>
+                    <label for="details" class="block mb-2 text-sm font-medium text-gray-900">รายละเอียดกิจกรรม</label>
+                    <textarea id="details" rows="3" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="กรอกรายละเอียด..."></textarea>
+                </div>
+
+                <!-- *** START: แก้ไขช่องไฟล์แนบเป็นลิงก์ *** -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="document-file" class="block mb-2 text-sm font-medium text-gray-900">ลิงก์เอกสาร</label>
+                        <input id="document-file" type="text" 
+                               class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" 
+                               placeholder="https://example.com/document.pdf">
+                    </div>
+                    <div>
+                        <label for="image-file" class="block mb-2 text-sm font-medium text-gray-900">ลิงก์รูปภาพ</label>
+                        <input id="image-file" type="text" 
+                               class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" 
+                               placeholder="https://example.com/image.png">
+                    </div>
+                </div>
+                <!-- *** END: แก้ไขช่องไฟล์แนบเป็นลิงก์ *** -->
+
+                <!-- ข้อมูลอื่นๆ -->
+                <div>
+                    <label for="other-info" class="block mb-2 text-sm font-medium text-gray-900">ข้อมูลอื่นๆ</label>
+                    <input type="text" id="other-info" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="ข้อมูลเพิ่มเติม (ถ้ามี)">
+                </div>
+
+                <!-- หมายเหตุ -->
+                <div>
+                    <label for="notes" class="block mb-2 text-sm font-medium text-gray-900">หมายเหตุ</label>
+                    <textarea id="notes" rows="2" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="หมายเหตุ (ถ้ามี)"></textarea>
+                </div>
+
+            </form>
+            
+            <!-- Modal Footer -->
+            <div class="flex items-center p-4 border-t border-gray-200 rounded-b">
+                <button type="submit" form="activity-form" class="text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">
+                    บันทึกข้อมูล
+                </button>
+                <button id="modal-cancel-button" type="button" class="ml-3 text-gray-700 bg-gray-200 hover:bg-gray-300 focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5">
+                    ยกเลิก
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- *** START: Delete Confirmation Modal *** -->
+    <!-- Overlay -->
+    <div id="delete-confirm-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden"></div>
+    
+    <!-- Modal Content -->
+    <div id="delete-confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center p-4 border-b">
+                <h3 class="text-xl font-semibold text-gray-900">
+                    ยืนยันการลบ
+                </h3>
+                <button id="modal-delete-close-button" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-6">
+                <p class="text-gray-700">คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้? การกระทำนี้ไม่สามารถย้อนกลับได้</p>
+            </div>
+            
+            <!-- Modal Footer -->
+            <div class="flex items-center justify-end p-4 border-t border-gray-200 rounded-b">
+                <button id="cancel-delete-button" type="button" class="mr-3 text-gray-700 bg-gray-200 hover:bg-gray-300 focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5">
+                    ยกเลิก
+                </button>
+                <button id="confirm-delete-button" type="button" class="text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">
+                    ยืนยันการลบ
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- *** END: Delete Confirmation Modal *** -->
+
+
+    <!-- JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- ดึง Element ที่เกี่ยวข้อง ---
+            const tableBody = document.getElementById('activity-table-body');
+            const noDataRow = document.getElementById('no-data-row');
+            const searchInput = document.getElementById('search-input'); // (*** เพิ่ม_1 ***)
+            
+            // --- Modal (Add/Edit) Elements ---
+            const addButton = document.getElementById('add-new-item-button');
+            const modal = document.getElementById('activity-modal');
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalCloseButton = document.getElementById('modal-close-button');
+            const modalCancelButton = document.getElementById('modal-cancel-button');
+            const modalTitle = document.getElementById('modal-title');
+            
+            // --- Form Elements ---
+            const activityForm = document.getElementById('activity-form');
+            const activityIndexInput = document.getElementById('activity-index');
+            const activityTypeInput = document.getElementById('activity-type');
+            const fullNameInput = document.getElementById('full-name');
+            const positionInput = document.getElementById('position');
+            const institutionInput = document.getElementById('institution');
+            const countryInput = document.getElementById('country');
+            const detailsInput = document.getElementById('details');
+            const documentFileInput = document.getElementById('document-file'); // ID ยังคงเดิม
+            const imageFileInput = document.getElementById('image-file'); // ID ยังคงเดิม
+            const otherInfoInput = document.getElementById('other-info');
+            const notesInput = document.getElementById('notes');
+
+            // --- Delete Confirm Modal Elements ---
+            const deleteConfirmModal = document.getElementById('delete-confirm-modal');
+            const deleteConfirmOverlay = document.getElementById('delete-confirm-overlay');
+            const modalDeleteCloseButton = document.getElementById('modal-delete-close-button');
+            const confirmDeleteButton = document.getElementById('confirm-delete-button');
+            const cancelDeleteButton = document.getElementById('cancel-delete-button');
+
+            const STORAGE_KEY = 'activities';
+            
+            let indexToDelete = -1;
+
+            // --- ฟังก์ชันสำหรับ Modal (Add/Edit) ---
+            
+            /** เปิด Modal (Add/Edit) */
+            function openModal() {
+                modal.classList.remove('hidden');
+                modalOverlay.classList.remove('hidden');
+                document.body.classList.add('modal-open');
+            }
+
+            /** ปิด Modal (Add/Edit) */
+            function closeModal() {
+                modal.classList.add('hidden');
+                modalOverlay.classList.add('hidden');
+                document.body.classList.remove('modal-open');
+                // รีเซ็ตฟอร์มทุกครั้งที่ปิด
+                activityForm.reset(); 
+                activityIndexInput.value = '-1';
+                modalTitle.textContent = 'เพิ่มรายการกิจกรรมใหม่';
+            }
+            
+            // *** START: แก้ไขฟังก์ชัน loadDataToForm ***
+            /** โหลดข้อมูลเข้าฟอร์ม (สำหรับแก้ไข) */
+            function loadDataToForm(activity, index) {
+                activityTypeInput.value = activity.type;
+                fullNameInput.value = activity.name;
+                positionInput.value = activity.position;
+                institutionInput.value = activity.institution;
+                countryInput.value = activity.country;
+                detailsInput.value = activity.details;
+                
+                // อัปเดตให้ดึงค่าลิงก์มาแสดง
+                documentFileInput.value = activity.docFile || '';
+                imageFileInput.value = activity.imgFile || '';
+                
+                otherInfoInput.value = activity.otherInfo;
+                notesInput.value = activity.notes;
+                activityIndexInput.value = index; 
+                
+                modalTitle.textContent = 'แก้ไขรายการกิจกรรม';
+                openModal();
+            }
+            // *** END: แก้ไขฟังก์ชัน loadDataToForm ***
+
+            // --- Event Listeners สำหรับ Modal (Add/Edit) ---
+            addButton.addEventListener('click', () => {
+                modalTitle.textContent = 'เพิ่มรายการกิจกรรมใหม่';
+                activityIndexInput.value = '-1';
+                activityForm.reset();
+                openModal();
+            });
+            modalCloseButton.addEventListener('click', closeModal);
+            modalCancelButton.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', closeModal); 
+
+            
+            // --- ฟังก์ชันสำหรับ Modal (Delete Confirm) ---
+
+            /** เปิด Modal ยืนยันการลบ */
+            function openDeleteConfirmModal(index) {
+                indexToDelete = index; // เก็บ index ที่จะลบ
+                deleteConfirmModal.classList.remove('hidden');
+                deleteConfirmOverlay.classList.remove('hidden');
+                document.body.classList.add('modal-open');
+            }
+
+            /** ปิด Modal ยืนยันการลบ */
+            function closeDeleteConfirmModal() {
+                indexToDelete = -1; // รีเซ็ต index
+                deleteConfirmModal.classList.add('hidden');
+                deleteConfirmOverlay.classList.add('hidden');
+                document.body.classList.remove('modal-open');
+            }
+
+            // --- Event Listeners สำหรับ Modal (Delete Confirm) ---
+            modalDeleteCloseButton.addEventListener('click', closeDeleteConfirmModal);
+            cancelDeleteButton.addEventListener('click', closeDeleteConfirmModal);
+            deleteConfirmOverlay.addEventListener('click', closeDeleteConfirmModal);
+
+            confirmDeleteButton.addEventListener('click', () => {
+                if (indexToDelete > -1) {
+                    deleteActivity(indexToDelete); // เรียกใช้ฟังก์ชันลบจริง
+                }
+                closeDeleteConfirmModal(); // ปิด modal
+            });
+
+
+            // --- ฟังก์ชันจัดการข้อมูล ---
+
+            /** ดึงข้อมูลทั้งหมดจาก Storage */
+            function getActivities() {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            }
+
+            /** บันทึกข้อมูลทั้งหมดลง Storage */
+            function saveActivities(activities) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(activities));
+            }
+
+            // (*** แก้ไข_2: อัปเดตฟังก์ชัน loadActivities ทั้งหมด ***)
+            /** โหลดข้อมูลจาก localStorage */
+            function loadActivities() {
+                const activities = getActivities();
+                // ดึงคำค้นหา
+                const searchTerm = searchInput.value.toLowerCase().trim(); 
+
+                tableBody.innerHTML = ''; 
+
+                // กรองข้อมูล
+                const filteredActivities = activities.filter(activity => {
+                    // ตรวจสอบว่ามีข้อมูลใดตรงกับคำค้นหาหรือไม่
+                    return (
+                        (activity.name && activity.name.toLowerCase().includes(searchTerm)) ||
+                        (activity.position && activity.position.toLowerCase().includes(searchTerm)) ||
+                        (activity.institution && activity.institution.toLowerCase().includes(searchTerm)) ||
+                        (activity.country && activity.country.toLowerCase().includes(searchTerm)) ||
+                        (activity.details && activity.details.toLowerCase().includes(searchTerm)) ||
+                        // เพิ่มการค้นหาในลิงก์ด้วย
+                        (activity.docFile && activity.docFile.toLowerCase().includes(searchTerm)) ||
+                        (activity.imgFile && activity.imgFile.toLowerCase().includes(searchTerm)) ||
+                        (activity.otherInfo && activity.otherInfo.toLowerCase().includes(searchTerm)) ||
+                        (activity.notes && activity.notes.toLowerCase().includes(searchTerm))
+                    );
+                });
+
+                if (filteredActivities.length === 0) {
+                    // อัปเดตข้อความ "ไม่พบข้อมูล" ตามบริบท
+                    if (activities.length === 0) {
+                        noDataRow.querySelector('td').textContent = 'ยังไม่มีข้อมูลกิจกรรม';
+                    } else {
+                        noDataRow.querySelector('td').textContent = 'ไม่พบข้อมูลที่ตรงกับการค้นหา';
+                    }
+                    tableBody.appendChild(noDataRow);
+                    noDataRow.style.display = 'table-row';
+                } else {
+                    noDataRow.style.display = 'none';
+                    // แสดงผลลัพธ์ที่กรองแล้ว
+                    filteredActivities.forEach((activity) => {
+                        // หาดัชนี (index) ดั้งเดิมของข้อมูล เพื่อให้ปุ่ม แก้ไข/ลบ ทำงานถูกต้อง
+                        const originalIndex = activities.indexOf(activity);
+                        const newRow = createActivityRow(activity, originalIndex);
+                        tableBody.appendChild(newRow);
+                    });
+                }
+            }
+
+            // *** START: แก้ไขฟังก์ชัน createActivityRow ***
+            /** สร้างแถวในตาราง */
+            function createActivityRow(formData, index) {
+                const newRow = document.createElement('tr');
+                newRow.className = 'border-b border-gray-200 hover:bg-orange-50';
+                newRow.dataset.index = index; 
+
+                // ประเภทกิจกรรม (1-6)
+                const types = [
+                    'visit_in', 'guest_lecturer_in', 'speaker_in',
+                    'student_exchange_out', 'lecturer_exchange_out', 'speaker_out'
+                ];
+                
+                types.forEach(type => {
+                    const cell = document.createElement('td');
+                    cell.className = 'py-3 px-4 text-center border-r border-gray-200';
+                    if (formData.type === type) {
+                        cell.innerHTML = '<span class="text-green-500 font-bold">✔</span>';
+                    } else {
+                        cell.innerHTML = '<span class="text-gray-300">-</span>';
+                    }
+                    newRow.appendChild(cell);
+                });
+
+                // (แก้ไข) Helper function for text cells - ลบ class ที่ทำให้ไม่ตัดคำ
+                function createCell(text) {
+                    const cell = document.createElement('td');
+                    // (แก้ไข) ลบ whitespace-nowrap, overflow-hidden, text-ellipsis ออกเพื่อให้ข้อความตัดขึ้นบรรทัดใหม่
+                    cell.className = 'py-3 px-4 border-r border-gray-200 text-sm max-w-sm'; // คง max-w-sm ไว้เพื่อจำกัดความกว้าง
+                    cell.textContent = text || '-';
+                    if (text) cell.title = text; // เพิ่ม tooltip เพื่อแสดงข้อความเต็ม
+                    return cell;
+                }
+                
+                // (เพิ่ม) Helper function for link cells - (แก้ไข) เพิ่ม break-all
+                function createLinkCell(url) {
+                    const cell = document.createElement('td');
+                    // (แก้ไข) ลบ whitespace-nowrap และเพิ่ม break-all เพื่อให้ URL ตัดคำได้
+                    cell.className = 'py-3 px-4 border-r border-gray-200 text-sm max-w-sm break-all';
+                    if (url) {
+                        // ทำให้เป็นลิงก์ที่คลิกได้
+                        cell.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">${url}</a>`;
+                        cell.title = url; // เพิ่ม tooltip
+                    } else {
+                        cell.textContent = '-';
+                    }
+                    return cell;
+                }
+                
+                // ข้อมูลอื่นๆ (ใช้ helper functions)
+                newRow.appendChild(createCell(formData.name));
+                newRow.appendChild(createCell(formData.position));
+                newRow.appendChild(createCell(formData.institution));
+                newRow.appendChild(createCell(formData.country));
+                newRow.appendChild(createCell(formData.details));
+                
+                // (แก้ไข) ใช้ createLinkCell
+                newRow.appendChild(createLinkCell(formData.docFile)); 
+                newRow.appendChild(createLinkCell(formData.imgFile)); 
+                
+                newRow.appendChild(createCell(formData.otherInfo));
+                newRow.appendChild(createCell(formData.notes));
+
+                // ปุ่ม "จัดการ"
+                const manageCell = document.createElement('td');
+                manageCell.className = 'py-3 px-4 whitespace-nowrap';
+                
+                manageCell.innerHTML = `
+                    <button class="edit-button text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg shadow-sm transition-all duration-200 py-1 px-3 mr-2">
+                        แก้ไข
+                    </button>
+                    <button class="delete-button text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg shadow-sm transition-all duration-200 py-1 px-3">
+                        ลบ
+                    </button>
+                `;
+                newRow.appendChild(manageCell);
+
+                return newRow;
+            }
+            // *** END: แก้ไขฟังก์ชัน createActivityRow ***
+
+            /** ลบข้อมูล */
+            function deleteActivity(indexToDelete) {
+                const activities = getActivities();
+                activities.splice(indexToDelete, 1);
+                saveActivities(activities);
+                loadActivities(); 
+            }
+            
+            // *** START: แก้ไข Event Listener สำหรับ Form Submit ***
+            activityForm.addEventListener('submit', function(e) {
+                e.preventDefault(); 
+
+                const formData = {
+                    type: activityTypeInput.value,
+                    name: fullNameInput.value,
+                    position: positionInput.value,
+                    institution: institutionInput.value,
+                    country: countryInput.value,
+                    details: detailsInput.value,
+                    // อัปเดตให้ดึงค่า value จาก text input
+                    docFile: documentFileInput.value.trim(), 
+                    imgFile: imageFileInput.value.trim(),
+                    otherInfo: otherInfoInput.value,
+                    notes: notesInput.value
+                };
+
+                const activities = getActivities();
+                const editIndex = parseInt(activityIndexInput.value, 10);
+
+                if (editIndex > -1) {
+                    // --- โหมดแก้ไข ---
+                    // ลบ logic การเก็บไฟล์เก่า เพราะตอนนี้เป็น text input 
+                    // ถ้าผู้ใช้ลบลิงก์ออก ก็ควรจะบันทึกเป็นค่าว่าง
+                    activities[editIndex] = formData;
+                } else {
+                    // --- โหมดเพิ่มใหม่ ---
+                    activities.push(formData);
+                }
+
+                saveActivities(activities);
+                loadActivities();
+                closeModal();
+            });
+            // *** END: แก้ไข Event Listener สำหรับ Form Submit ***
+
+            // --- Event Listener สำหรับปุ่มลบ/แก้ไข (Event Delegation) ---
+            tableBody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr');
+                if (!row || !row.dataset.index) return; // ไม่ได้คลิกในแถวที่มีข้อมูล
+
+                const index = parseInt(row.dataset.index, 10);
+                const activities = getActivities();
+
+                if (e.target.classList.contains('delete-button')) {
+                    openDeleteConfirmModal(index); 
+                }
+                
+                if (e.target.classList.contains('edit-button')) {
+                    if (activities[index]) {
+                        loadDataToForm(activities[index], index);
+                    }
+                }
+            });
+            
+            // (*** เพิ่ม_3: Event Listener สำหรับช่องค้นหา ***)
+            searchInput.addEventListener('input', loadActivities);
+
+            // --- โหลดข้อมูลเมื่อหน้าเว็บเปิด ---
+            loadActivities();
+        });
+    </script>
+
+</body>
+</html>
